@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using MVC02.Contexts;
 using MVC02.Repositories.Classes;
 using MVC02.Repositories.Interfaces;
+using MVC02.Services.Classes;
+using MVC02.Services.Interfaces;
 
 namespace MVC02
 {
@@ -22,6 +24,10 @@ namespace MVC02
             //Add services IPlanInterface to container [DI]
             builder.Services.AddScoped<IPlanInterface, PlanRepository>();
             builder.Services.AddScoped<IMembershipRepository, MembershipRepository>();
+            builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+
+            builder.Services.AddScoped<IPlanService, PlanService>();
+            builder.Services.AddScoped<IMemberService, MemberService>();
 
 
 
