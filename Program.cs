@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MVC02.Contexts;
+using MVC02.Profiles;
 using MVC02.Repositories.Classes;
 using MVC02.Repositories.Interfaces;
 using MVC02.Services.Classes;
@@ -28,6 +29,10 @@ namespace MVC02
 
             builder.Services.AddScoped<IPlanService, PlanService>();
             builder.Services.AddScoped<IMemberService, MemberService>();
+            builder.Services.AddAutoMapper(o =>
+            {
+                o.AddProfile(new MappingProfile());
+            });
 
 
 

@@ -1,4 +1,6 @@
-﻿using MVC02.Repositories.Interfaces;
+﻿using AutoMapper;
+using MVC02.Entities;
+using MVC02.Repositories.Interfaces;
 using MVC02.Services.Interfaces;
 using MVC02.ViewModels.Member;
 
@@ -7,25 +9,24 @@ namespace MVC02.Services.Classes
     public class MemberService : IMemberService
     {
         private readonly IMemberRepository memberRepo;
+        private readonly IMapper mapper;
+        private readonly IMembershipRepository membershipRepo;
 
         //Inject MemberRepository
-        public MemberService(IMemberRepository memberRepo)
+        public MemberService(IMemberRepository memberRepo, IMapper mapper, IMembershipRepository membershipRepo)
         {
             this.memberRepo = memberRepo;
+            this.mapper = mapper;
+            this.membershipRepo = membershipRepo;
         }
+
+
         public async Task<IEnumerable<MemberViewModel>> GetAllMemberAsync(CancellationToken ct = default)
         {
             var members = await memberRepo.GetAllAsync(ct);
 
             //Member -> MemberViewModel
-            var memberVM = members.Select(M => new MemberViewModel
-            {
-                Id = M.Id,
-                Name = M.Name,
-                Email = M.Email,
-                Phone = M.Phone,
-                Gender = M.Gender.ToString()
-            });
+            var memberVM = mapper.Map<IEnumerable<MemberViewModel>>(members);
 
             return memberVM;
         }
@@ -48,6 +49,66 @@ namespace MVC02.Services.Classes
             };
 
             return memberVM;
+        }
+
+        public async Task<bool> AddAsync(CreateMemberViewModel createMember, CancellationToken ct = default)
+        {
+            //Check Email Or Phone Exist Or Not
+            if (await memberRepo.CheckEmailPhoneAsync(m => m.Email == createMember.Email))
+                return false;
+
+            if (await memberRepo.CheckEmailPhoneAsync(m => m.Phone == createMember.Phone, ct))
+                return false;
+
+            //Create Member
+            //CreateMemberViewModel -> Member
+            var member = mapper.Map<Member>(createMember);
+
+
+            var result = await memberRepo.AddAsync(member, ct) > 0;
+            return result;
+        }
+
+        public async Task<UpdateMemberViewModel?> GetMemberToUpdateAsync(int id, CancellationToken ct = default)
+        {
+            var member = await memberRepo.GetFirstOrDefult(M => M.Id == id, ct);
+            if(member is null) return null;
+
+            //Member -> UpdateMemberViewModel
+            var memberVM = mapper.Map<UpdateMemberViewModel>(member);
+
+            return memberVM;
+        }
+
+        public async Task<bool> UpdateMemberAsync(int id, UpdateMemberViewModel updatedMember, CancellationToken ct = default)
+        {
+            var member = await memberRepo.GetFirstOrDefult(M => M.Id == id, ct:ct);
+            if(member is null) return false;
+
+            //Check Email Or Phone Unique
+            if (await memberRepo.CheckEmailPhoneAsync(M => M.Email == updatedMember.Email && M.Id != id))
+                return false;
+            if (await memberRepo.CheckEmailPhoneAsync(M => M.Phone == updatedMember.Phone && M.Id != id))
+                return false;
+
+            //Update Member
+            //UpdateMemberViewModel -> Member
+            mapper.Map(updatedMember, member);
+
+            return await memberRepo.UpdateAsync(ct) > 0;
+        }
+
+        public async Task<bool> DeleteMemberAsync(int id, CancellationToken ct = default)
+        {
+            var member = await memberRepo.GetFirstOrDefult(M => M.Id == id, ct:ct);
+            if(member is null) return false;
+
+            //Delete Member
+            //Business Rule : You Cannot Delete Member Has Any Active Membership
+            var flag = await membershipRepo.AnyAsync(M => M.MemberId == id && M.EndDate > DateTime.Now, ct);
+            if (flag) return false;
+
+            return await memberRepo.DeleteAsync(member, ct) > 0;
         }
     }
 }
