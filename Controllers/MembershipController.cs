@@ -1,0 +1,81 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using MVC02.Services.Classes;
+using MVC02.Services.Interfaces;
+using MVC02.ViewModels.Membership;
+
+namespace MVC02.Controllers
+{
+    public class MembershipController : Controller
+    {
+        private readonly IMembershipService membershipService;
+
+        public MembershipController(IMembershipService membershipService)
+        {
+            this.membershipService = membershipService;
+        }
+
+        #region Get All Memberships
+
+        [HttpGet]
+        public async Task<IActionResult> Index(CancellationToken ct = default)
+        {
+            var memberships = await membershipService.GetAllMembershipAsync(ct);
+            return View(memberships);
+        }
+
+        #endregion
+
+        #region Create Membership
+
+        [HttpGet]
+        public async Task<IActionResult> Create(CancellationToken ct = default)
+        {
+            ViewBag.Members = new SelectList(await membershipService.GetMembersForDropDownAsync(ct), "Id", "Name");
+            ViewBag.Plans = new SelectList(await membershipService.GetPlansForDropDownAsync(ct), "Id", "Name");
+
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(CreateMembershipViewModel createMembership, CancellationToken ct = default)
+        {
+            if (ModelState.IsValid)
+            {
+                var result = await membershipService.CreateMembershipAsync(createMembership, ct);
+                if (result)
+                {
+                    TempData["SuccessMessage"] = "Membership created successfully";
+                    return RedirectToAction("Index");
+                }
+                ModelState.AddModelError(string.Empty, "Cannot create this membership");
+            };
+            
+
+
+            return View(createMembership);
+        }
+
+
+        #endregion
+
+        #region Cancel
+        [HttpPost]
+        public async Task<IActionResult> Cancel(int id, CancellationToken ct = default)
+        {
+            //Call Service
+            var result = await membershipService.CancelMembershipAsync(id, ct);
+            if (result)
+            {
+                TempData["SuccessMessage"] = "Membership Canceled";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = "Cannot Cancel This Membership";
+            }
+            return RedirectToAction("Index");
+        }
+
+        #endregion
+    }
+}

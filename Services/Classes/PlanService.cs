@@ -6,10 +6,10 @@ namespace MVC02.Services.Classes
 {
     public class PlanService : IPlanService
     {
-        private readonly IPlanInterface planRepo;
+        private readonly IPlanRepository planRepo;
         private readonly IMembershipRepository membershipRepo;
 
-        public PlanService(IPlanInterface planRepo,
+        public PlanService(IPlanRepository planRepo,
                             IMembershipRepository membershipRepo)
         {
             this.planRepo = planRepo;
@@ -18,7 +18,7 @@ namespace MVC02.Services.Classes
 
         public async Task<IEnumerable<PlanViewModel>> GetPlansAsync(CancellationToken ct = default)
         {
-            var plans = await planRepo.GetPlansAsync();
+            var plans = await planRepo.GetAllAsync(null, ct);
 
             //Cast From Plan => PlanViewModel
 

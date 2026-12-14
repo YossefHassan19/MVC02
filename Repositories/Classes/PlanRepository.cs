@@ -2,10 +2,11 @@
 using MVC02.Contexts;
 using MVC02.Entities;
 using MVC02.Repositories.Interfaces;
+using System.Linq.Expressions;
 
 namespace MVC02.Repositories.Classes
 {
-    public class PlanRepository : IPlanInterface
+    public class PlanRepository : IPlanRepository
     {
         private readonly GymDbContext dbContext;
 
@@ -20,9 +21,12 @@ namespace MVC02.Repositories.Classes
             return await dbContext.Plans.FindAsync([id], ct);
         }
 
-        public async Task<IEnumerable<Plan>> GetPlansAsync(CancellationToken ct = default) 
+        public async Task<IEnumerable<Plan>> GetAllAsync(Expression<Func<Plan, bool>>? exp, CancellationToken ct = default)
         {
-             return await dbContext.Plans.AsNoTracking().ToListAsync();
+            return exp is null?
+                await dbContext.Plans.AsNoTracking().ToListAsync(ct)
+                :
+                await dbContext.Plans.AsNoTracking().Where(exp).ToListAsync(ct);
         }
 
         public async Task<int> UpdateAsync(CancellationToken ct)

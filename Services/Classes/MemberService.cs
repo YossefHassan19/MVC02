@@ -8,12 +8,14 @@ namespace MVC02.Services.Classes
 {
     public class MemberService : IMemberService
     {
-        private readonly IMemberRepository memberRepo;
+        private readonly IGenericRepository<Member> memberRepo;
         private readonly IMapper mapper;
-        private readonly IMembershipRepository membershipRepo;
+        private readonly IGenericRepository<MemberShip> membershipRepo;
 
         //Inject MemberRepository
-        public MemberService(IMemberRepository memberRepo, IMapper mapper, IMembershipRepository membershipRepo)
+        public MemberService(IGenericRepository<Member> memberRepo,
+                             IMapper mapper,
+                             IGenericRepository<MemberShip> membershipRepo)
         {
             this.memberRepo = memberRepo;
             this.mapper = mapper;
@@ -54,10 +56,10 @@ namespace MVC02.Services.Classes
         public async Task<bool> AddAsync(CreateMemberViewModel createMember, CancellationToken ct = default)
         {
             //Check Email Or Phone Exist Or Not
-            if (await memberRepo.CheckEmailPhoneAsync(m => m.Email == createMember.Email))
+            if (await memberRepo.AnyAsync(m => m.Email == createMember.Email, ct))
                 return false;
 
-            if (await memberRepo.CheckEmailPhoneAsync(m => m.Phone == createMember.Phone, ct))
+            if (await memberRepo.AnyAsync(m => m.Phone == createMember.Phone, ct))
                 return false;
 
             //Create Member
@@ -71,7 +73,7 @@ namespace MVC02.Services.Classes
 
         public async Task<UpdateMemberViewModel?> GetMemberToUpdateAsync(int id, CancellationToken ct = default)
         {
-            var member = await memberRepo.GetFirstOrDefult(M => M.Id == id, ct);
+            var member = await memberRepo.GetFirstOrDefault(M => M.Id == id, ct);
             if(member is null) return null;
 
             //Member -> UpdateMemberViewModel
@@ -82,13 +84,13 @@ namespace MVC02.Services.Classes
 
         public async Task<bool> UpdateMemberAsync(int id, UpdateMemberViewModel updatedMember, CancellationToken ct = default)
         {
-            var member = await memberRepo.GetFirstOrDefult(M => M.Id == id, ct:ct);
+            var member = await memberRepo.GetFirstOrDefault(M => M.Id == id, ct:ct);
             if(member is null) return false;
 
             //Check Email Or Phone Unique
-            if (await memberRepo.CheckEmailPhoneAsync(M => M.Email == updatedMember.Email && M.Id != id))
+            if (await memberRepo.AnyAsync(M => M.Email == updatedMember.Email && M.Id != id, ct))
                 return false;
-            if (await memberRepo.CheckEmailPhoneAsync(M => M.Phone == updatedMember.Phone && M.Id != id))
+            if (await memberRepo.AnyAsync(M => M.Phone == updatedMember.Phone && M.Id != id, ct))
                 return false;
 
             //Update Member
@@ -100,7 +102,7 @@ namespace MVC02.Services.Classes
 
         public async Task<bool> DeleteMemberAsync(int id, CancellationToken ct = default)
         {
-            var member = await memberRepo.GetFirstOrDefult(M => M.Id == id, ct:ct);
+            var member = await memberRepo.GetFirstOrDefault(M => M.Id == id, ct:ct);
             if(member is null) return false;
 
             //Delete Member
