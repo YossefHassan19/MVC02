@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+using AutoMapper;
+using GymManagement.ViewModels.SessionViewModels;
 using MVC02.Entities;
 using MVC02.ViewModels.Member;
 using MVC02.ViewModels.Membership;
@@ -13,8 +14,21 @@ namespace MVC02.Profiles
             MemberMapping();
             MembershipMapping();
             TrainerMapping();
+            SessionMapping();
         }
        
+        private void SessionMapping()
+        {
+            CreateMap<Session, SessionViewModel>()
+                .ForMember(d => d.TrainerName, opt => opt.MapFrom(s => s.Trainer.Name));
+            CreateMap<Trainer, TrainerSelectViewModel>();
+            CreateMap<Session, UpdateSessionViewModel>();
+            CreateMap<CreateSessionViewModel, Session>()
+                .ForMember(d => d.Trainer, opt => opt.Ignore());
+            CreateMap<UpdateSessionViewModel, Session>()
+                .ForMember(d => d.Trainer, opt => opt.Ignore());
+        }
+
         private void MemberMapping()
         {
             CreateMap<Member, MemberViewModel>()

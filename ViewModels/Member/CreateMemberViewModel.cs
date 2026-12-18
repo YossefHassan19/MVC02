@@ -6,7 +6,10 @@ namespace MVC02.ViewModels.Member
 
         public class CreateMemberViewModel
         {
-            [Required(ErrorMessage = "Name is Required")]
+        [Required(ErrorMessage ="Profile Picture is requried")]
+        public IFormFile PhotoFile { get; set; }
+
+        [Required(ErrorMessage = "Name is Required")]
             [StringLength(50, MinimumLength = 2, ErrorMessage = "Name must be between 2 and 50 characters.")]
             [RegularExpression(@"^[a-zA-Z\s]+$", ErrorMessage = "Name can only contain letters and spaces.")]
             public string Name { get; set; }

@@ -8,18 +8,21 @@ namespace MVC02.Services.Classes
 {
     public class MemberService : IMemberService
     {
-        private readonly IGenericRepository<Member> memberRepo;
+        private readonly IMemberRepository memberRepo;
         private readonly IMapper mapper;
         private readonly IGenericRepository<MemberShip> membershipRepo;
+        private readonly IAttachmentService attachmentService;
 
         //Inject MemberRepository
-        public MemberService(IGenericRepository<Member> memberRepo,
+        public MemberService(IMemberRepository memberRepo,
                              IMapper mapper,
-                             IGenericRepository<MemberShip> membershipRepo)
+                             IGenericRepository<MemberShip> membershipRepo,
+                             IAttachmentService attachmentService)
         {
             this.memberRepo = memberRepo;
             this.mapper = mapper;
             this.membershipRepo = membershipRepo;
+            this.attachmentService = attachmentService;
         }
 
 
@@ -64,10 +67,22 @@ namespace MVC02.Services.Classes
 
             //Create Member
             //CreateMemberViewModel -> Member
+
+            //Upload member photo
+            var stream = createMember.PhotoFile.OpenReadStream();
+            var photo = await attachmentService.UploadAsync(stream, createMember.PhotoFile.FileName, "MembersPhoto");
+
+
             var member = mapper.Map<Member>(createMember);
+            member.Photo = photo;
 
 
             var result = await memberRepo.AddAsync(member, ct) > 0;
+
+            if (result == false)
+            {
+                attachmentService.Delete(member.Photo, "MembersPhoto");
+            }
             return result;
         }
 
@@ -110,7 +125,17 @@ namespace MVC02.Services.Classes
             var flag = await membershipRepo.AnyAsync(M => M.MemberId == id && M.EndDate > DateTime.Now, ct);
             if (flag) return false;
 
-            return await memberRepo.DeleteAsync(member, ct) > 0;
+            var result = await memberRepo.DeleteAsync(member, ct) > 0;
+            if (result && member.Photo is not null)
+            {
+                attachmentService.Delete(member.Photo, "MembersPhoto");
+            }
+            return result;
+        }
+
+        public async Task<string?> GetMemberPhotoAsync(int memberId, CancellationToken ct = default)
+        {
+            return await memberRepo.GetPhotoAsync(memberId, ct);
         }
     }
 }

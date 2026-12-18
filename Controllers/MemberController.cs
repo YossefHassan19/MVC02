@@ -7,11 +7,14 @@ namespace MVC02.Controllers
     public class MemberController : Controller
     {
         private readonly IMemberService memberService;
+        private readonly IAttachmentService attachmentService;
 
         //Inject MemberService For DI Container
-        public MemberController(IMemberService memberService)
+        public MemberController(IMemberService memberService,
+                                IAttachmentService attachmentService)
         {
             this.memberService = memberService;
+            this.attachmentService = attachmentService;
         }
 
         #region GetAllMemberAsync
@@ -127,6 +130,24 @@ namespace MVC02.Controllers
             TempData["ErrorMessage"] = "Cannot delete this member";
             }
             return RedirectToAction(nameof(Index));
+        }
+
+        #endregion
+
+        #region Get Photo
+
+        [HttpGet]
+        public async Task<IActionResult> Picture(int Id, CancellationToken ct = default)
+        {
+            var photo = await memberService.GetMemberPhotoAsync(Id, ct);
+            if (string.IsNullOrEmpty(photo)) return NotFound();
+
+            //Exist -> app
+            var file = attachmentService.GetFile(photo, "MembersPhoto");
+            if (file is null) return NotFound();
+            return File(file.Value.stream, file.Value.ContentType);
+
+
         }
 
         #endregion
