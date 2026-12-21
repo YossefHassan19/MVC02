@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MVC02.Contexts;
 using MVC02.DataSeeding;
+using MVC02.Entities.Identity;
 using MVC02.Profiles;
 using MVC02.Repositories.Classes;
 using MVC02.Repositories.Interfaces;
@@ -24,11 +26,19 @@ namespace MVC02
             }); //Add services to the container.[DI]
 
             //Add services IPlanInterface to container [DI]
-            builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             builder.Services.AddAutoMapper(o =>
             {
                 o.AddProfile(new MappingProfile());
             });
+
+            builder.Services.AddIdentity<ApplicationUser, IdentityRole>(config =>
+            {
+                config.User.RequireUniqueEmail = true;
+                config.Password.RequiredLength = 6; // P@ssw0rd
+                config.Lockout.MaxFailedAccessAttempts = 5;
+            }).AddEntityFrameworkStores<GymDbContext>().AddDefaultTokenProviders();
+
+            builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             builder.Services.AddScoped<IPlanRepository, PlanRepository>();
             builder.Services.AddScoped<IMemberRepository, MemberRepository>();
             builder.Services.AddScoped<IMembershipRepository, MembershipRepository>();
@@ -42,6 +52,7 @@ namespace MVC02
             builder.Services.AddScoped<ISessionService, SessionService>();
             builder.Services.AddScoped<IAttachmentService, AttachmentService>();
             builder.Services.AddScoped<IAnalyticalService, AnalyticalService>();
+            builder.Services.AddScoped<IMailService, MailService>();
 
 
 
@@ -64,12 +75,13 @@ namespace MVC02
             app.UseHttpsRedirection();
             app.UseRouting();
 
-            app.UseAuthorization();
+            app.UseAuthentication();  // Who are you ? 
+            app.UseAuthorization();  // What you can do ?
 
             app.MapStaticAssets();
             app.MapControllerRoute(
                 name: "default",
-                pattern: "{controller=Home}/{action=Index}/{id?}")
+                pattern: "{controller=Account}/{action=Login}/{id?}")
                 .WithStaticAssets();
 
             app.Run();

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using MVC02.Services.Interfaces;
 using MVC02.ViewModels.Member;
 
@@ -44,6 +45,7 @@ namespace MVC02.Controllers
 
         #region Create Member
 
+        [Authorize(Roles = "SuperAdmin")]
         [HttpGet]
         public IActionResult Create()
         {
@@ -70,6 +72,7 @@ namespace MVC02.Controllers
         #endregion
 
         #region Update Member
+        [Authorize]
         [HttpGet]
         public async Task<IActionResult> Edit(int id, CancellationToken ct = default)
         {
